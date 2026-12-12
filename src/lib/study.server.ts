@@ -29,23 +29,30 @@ export async function demoStudent(create = false) {
   setCookie(COOKIE, newToken, { httpOnly: true, secure, sameSite: secure ? 'none' : 'lax', path: '/', maxAge: 30 * 24 * 60 * 60 });
   return studentId;
 }
-function dto(s: SessionRow): PersistedSession {
+function dto(s: SessionRow, points = 0): PersistedSession {
   return { id: s.id, method: z.enum(['Pomodoro','Feynman','Mapas mentales']).parse(s.method), topic: s.topic, subject: s.subject, objective: s.objective, duration: s.duration_minutes,
     material: s.material_path ?? '', evidence: s.evidence_path ?? '', answers: s.answers ?? '', status: z.enum(['active','pending_verification','verifying','fulfilled','unfulfilled']).parse(s.status),
     startedAt: s.started_at, finishedAt: s.finished_at, elapsedSeconds: s.elapsed_seconds, runningSince: s.running_since, actualMinutes: s.actual_minutes, fulfillment: s.fulfillment,
-    recommendation: s.recommendation, rescueMode: s.rescue_mode, verificationError: s.verification_error };
+    recommendation: s.recommendation, rescueMode: s.rescue_mode, verificationError: s.verification_error, points };
 }
 export async function studySnapshot(studentId: string): Promise<StudySnapshot> {
-  const [rows, active, progress] = await Promise.all([
+  const [rows, active, progress, fulfilled] = await Promise.all([
     supabaseAdmin.from('study_sessions').select('*').eq('student_id', studentId).order('created_at', { ascending: false }).limit(100),
     supabaseAdmin.from('study_sessions').select('*').eq('student_id', studentId).eq('status', 'active').maybeSingle(),
     supabaseAdmin.rpc('dioli_study_progress', { p_student: studentId }),
+    // Solo cuentan como completadas las sesiones con cumplimiento confirmado por n8n.
+    supabaseAdmin.from('study_sessions').select('id', { count: 'exact', head: true }).eq('student_id', studentId).eq('status', 'fulfilled').eq('fulfillment', true),
   ]);
-  if (rows.error || active.error || progress.error) throw new Error('No se pudieron recuperar las sesiones. Intenta de nuevo.');
+  if (rows.error || active.error || progress.error || fulfilled.error) throw new Error('No se pudieron recuperar las sesiones. Intenta de nuevo.');
   const stats = z.object({ completed: z.number(), points: z.number(), experience: z.number(), days: z.array(z.string()) }).parse(progress.data);
-  const sessions = (rows.data ?? []).map(dto);
-  return { sessions, session: active.data ? dto(active.data) : sessions[0] ?? null,
-    progress: { completed: stats.completed, points: stats.points, experience: stats.experience, streak: computeStreak(stats.days, new Date().toISOString().slice(0, 10)) }, serverNow: Date.now() };
+  const sessionIds = [...new Set([...(rows.data ?? []).map(s => s.id), ...(active.data ? [active.data.id] : [])])];
+  const rewards = sessionIds.length ? await supabaseAdmin.from('session_rewards').select('session_id, points').in('session_id', sessionIds) : { data: [], error: null };
+  if (rewards.error) throw new Error('No se pudieron recuperar los puntos de tus sesiones. Intenta de nuevo.');
+  const pointsBySession = new Map((rewards.data ?? []).map(r => [r.session_id, r.points]));
+  const toDto = (s: SessionRow) => dto(s, pointsBySession.get(s.id) ?? 0);
+  const sessions = (rows.data ?? []).map(toDto);
+  return { sessions, session: active.data ? toDto(active.data) : sessions[0] ?? null,
+    progress: { completed: fulfilled.count ?? 0, points: stats.points, experience: stats.experience, streak: computeStreak(stats.days, new Date().toISOString().slice(0, 10)) }, serverNow: Date.now() };
 }
 export async function verifyStudy(studentId: string, sessionId: string) {
   const attempt = crypto.randomUUID();

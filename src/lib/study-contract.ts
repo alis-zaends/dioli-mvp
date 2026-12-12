@@ -20,6 +20,8 @@ export type PersistedSession = {
   status: 'active' | 'pending_verification' | 'verifying' | 'fulfilled' | 'unfulfilled';
   startedAt: string; finishedAt: string | null; elapsedSeconds: number; runningSince: string | null;
   actualMinutes: number | null; fulfillment: boolean | null; recommendation: string | null; rescueMode: boolean | null; verificationError: string | null;
+  /** Puntos registrados en session_rewards para esta sesión (0 si no hay recompensa). */
+  points: number;
 };
 export type StudyProgress = { completed: number; points: number; experience: number; streak: number };
 export type StudySnapshot = { sessions: PersistedSession[]; session: PersistedSession | null; progress: StudyProgress; serverNow: number };
