@@ -36,7 +36,7 @@ function Progress(){
 
     <section className="panel session-history">
       <div className="panel-heading"><h2><Clock />Historial de sesiones</h2></div>
-      {sessions.length ? sessions.map(s => <div className="history-row" key={s.id}><div><strong>{s.topic}</strong><p className="text-muted-foreground text-[10px] mt-1">{s.subject} · {s.method} · {s.actualMinutes ?? s.duration} min</p>{s.recommendation && <p className="text-muted-foreground text-[10px] mt-1">{s.recommendation}</p>}</div><span className="priority tone-lilac">{statusLabel[s.status] ?? s.status}</span></div>) : <div className="empty-tasks"><Clock /><h3>Tu historia de estudio está por comenzar</h3><p>Inicia tu primera sesión cuando estés listo.</p></div>}
+      {sessions.length ? sessions.map(s => <div className="history-row" key={s.id}><div><strong>{s.topic}</strong><p className="text-muted-foreground text-[10px] mt-1">{s.subject} · {s.method} · {s.actualMinutes ?? s.duration} min · {s.points} pts</p>{s.recommendation && <p className="text-muted-foreground text-[10px] mt-1">{s.recommendation}</p>}</div><span className="priority tone-lilac">{statusLabel[s.status] ?? s.status}</span></div>) : <div className="empty-tasks"><Clock /><h3>Tu historia de estudio está por comenzar</h3><p>Inicia tu primera sesión cuando estés listo.</p></div>}
     </section>
     <PreviewNotice />
   </>;

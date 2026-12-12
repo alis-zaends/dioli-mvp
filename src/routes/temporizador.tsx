@@ -130,6 +130,7 @@ function StudyTimer(){
           <div className="empty-tasks"><Sparkles /><h3>{session?.fulfillment ? '¡Sesión cumplida!' : 'Sesión revisada'}</h3><p>{session?.topic}</p></div>
           <div className="notice mb-4"><strong>Recomendación de Dioli:</strong><br />{session?.recommendation}</div>
           {session?.rescueMode && <div className="notice mb-4"><strong>Modo Rescate activado.</strong><br />Dioli detectó que necesitas un paso más pequeño para retomar el objetivo.</div>}
+          <p className="text-sm font-semibold text-primary mb-2">Puntos obtenidos: {session?.points ?? 0} pts</p>
           <p className="text-xs text-muted-foreground mb-5">Duración real: {session?.actualMinutes ?? 0} min · Objetivo: {session?.objective}</p>
           <Button onClick={() => { setMaterial(''); setEvidence(''); prepareNewSession(); }}><Play />Preparar otra sesión</Button>
         </>
